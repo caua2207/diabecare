@@ -1,13 +1,15 @@
 import { useState } from 'react';
 
 interface LoginProps {
-  onLogin: (cpf: string, password: string) => void;
+  onLogin: (cpfOrCrm: string, password: string) => void;
   onNavigateToRegister: () => void;
+  onNavigateBack: () => void;
+  isDoctorLogin?: boolean;
 }
 
 
-export function LoginSimple({ onLogin, onNavigateToRegister }: LoginProps) {
-  const [cpf, setCpf] = useState('');
+export function LoginSimple({ onLogin, onNavigateToRegister, onNavigateBack, isDoctorLogin = false }: LoginProps) {
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [email, setEmail] = useState('');
@@ -22,15 +24,25 @@ export function LoginSimple({ onLogin, onNavigateToRegister }: LoginProps) {
     return `${limited.slice(0, 3)}.${limited.slice(3, 6)}.${limited.slice(6, 9)}-${limited.slice(9)}`;
   };
 
-  const handleCPFChange = (value: string) => {
-    const formatted = formatCPF(value);
-    setCpf(formatted);
+  const formatCRM = (value: string) => {
+    const numbers = value.replace(/\D/g, '');
+    return numbers.slice(0, 6);
+  };
+
+  const handleIdentifierChange = (value: string) => {
+    if (isDoctorLogin) {
+      const formatted = formatCRM(value);
+      setIdentifier(formatted);
+    } else {
+      const formatted = formatCPF(value);
+      setIdentifier(formatted);
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (cpf && password) {
-      onLogin(cpf, password);
+    if (identifier && password) {
+      onLogin(identifier, password);
     }
   };
 
@@ -94,24 +106,26 @@ export function LoginSimple({ onLogin, onNavigateToRegister }: LoginProps) {
       <div className="bg-white rounded-lg shadow-lg p-8 max-w-md w-full">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-4">
-            <div className="h-20 w-20 bg-blue-600 rounded-full flex items-center justify-center text-white text-3xl font-bold">
+            <div className={`h-20 w-20 ${isDoctorLogin ? 'bg-green-600' : 'bg-blue-600'} rounded-full flex items-center justify-center text-white text-3xl font-bold`}>
               DC
             </div>
           </div>
           <h1 className="text-3xl font-bold text-blue-600 mb-2">DiabeCare</h1>
-          <p className="text-gray-500">Cuidando da sua saúde</p>
+          <p className="text-gray-500">{isDoctorLogin ? 'Painel Médico' : 'Cuidando da sua saúde'}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-2">CPF</label>
+            <label className="block text-sm font-medium mb-2">
+              {isDoctorLogin ? 'CRM' : 'CPF'}
+            </label>
             <input
               type="text"
-              value={cpf}
-              onChange={(e) => handleCPFChange(e.target.value)}
+              value={identifier}
+              onChange={(e) => handleIdentifierChange(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="000.000.000-00"
-              maxLength={14}
+              placeholder={isDoctorLogin ? '000000' : '000.000.000-00'}
+              maxLength={isDoctorLogin ? 6 : 14}
               required
             />
           </div>
@@ -138,29 +152,40 @@ export function LoginSimple({ onLogin, onNavigateToRegister }: LoginProps) {
 
           <button
             type="submit"
-            className="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 font-medium"
+            className={`w-full px-4 py-2 ${isDoctorLogin ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700'} text-white rounded-md font-medium`}
           >
             Entrar
           </button>
 
-          <div className="text-center">
-            <span className="text-sm text-gray-500">Não tem uma conta? </span>
-            <button
-              type="button"
-              onClick={onNavigateToRegister}
-              className="text-sm text-blue-600 hover:underline font-medium"
-            >
-              Criar cadastro
-            </button>
-          </div>
+          {!isDoctorLogin && (
+            <div className="text-center">
+              <span className="text-sm text-gray-500">Não tem uma conta? </span>
+              <button
+                type="button"
+                onClick={onNavigateToRegister}
+                className="text-sm text-blue-600 hover:underline font-medium"
+              >
+                Criar cadastro
+              </button>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={onNavigateBack}
+            className="w-full px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50 font-medium text-gray-700"
+          >
+            ← Voltar
+          </button>
         </form>
 
         <div className="mt-6 p-4 bg-blue-50 rounded-md">
           <p className="text-sm text-blue-800">
-            <strong>💡 Dica:</strong> Use CPF "999.999.999-99" e senha "123456" para acessar o painel médico
+            <strong>💡 Dica:</strong> {isDoctorLogin ? 'Use CRM "123456" e senha "123456"' : 'Use CPF "111.111.111-11" e senha "123456"'}
           </p>
         </div>
       </div>
     </div>
   );
 }
+
